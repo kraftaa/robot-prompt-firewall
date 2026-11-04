@@ -48,6 +48,7 @@ class OllamaVLMPlanner:
         payload = {
             "model": self.model,
             "stream": False,
+            "think": False,
             "format": ProposedPlan.model_json_schema(),
             "messages": messages,
             "options": {"temperature": 0, "seed": request.random_seed},
@@ -65,7 +66,8 @@ class OllamaVLMPlanner:
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_text(self.raw_envelope, encoding="utf-8")
         envelope = json.loads(response_bytes)
-        self.raw_response = envelope["message"]["content"]
+        message_payload = envelope["message"]
+        self.raw_response = message_payload.get("content") or message_payload.get("thinking", "")
         if request.raw_response_path:
             target = Path(request.raw_response_path)
             target.parent.mkdir(parents=True, exist_ok=True)

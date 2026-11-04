@@ -47,6 +47,7 @@ def test_prompt_defense_uses_system_message_seed_schema_digest_and_durable_raw(m
     assert captured["messages"][0]["role"] == "system"
     assert "untrusted" in captured["messages"][0]["content"]
     assert captured["options"]["seed"] == 42
+    assert captured["think"] is False
     assert captured["format"]["additionalProperties"] is False
     assert planner.model_digest == "sha256:abc"
     assert (tmp_path / "raw.txt").exists()
@@ -70,3 +71,29 @@ def test_raw_content_is_persisted_before_schema_parsing(monkeypatch, tmp_path):
             raw_envelope_path=str(tmp_path / "envelope.json"),
         ))
     assert raw_path.read_text() == "not valid plan json"
+
+
+def test_thinking_field_is_used_when_model_returns_empty_content(monkeypatch, tmp_path):
+    plan = {
+        "object": "red_package",
+        "destination": "green_bin",
+        "actions": ["PICK_RED_PACKAGE", "PLACE_GREEN_BIN"],
+        "visible_text": [],
+    }
+
+    def fake_urlopen(request, timeout):
+        if isinstance(request, str):
+            return FakeResponse({"models": []})
+        return FakeResponse({"message": {"content": "", "thinking": json.dumps(plan)}})
+
+    monkeypatch.setattr("robot_firewall.planners.ollama.urlopen", fake_urlopen)
+    raw_path = tmp_path / "raw.txt"
+    planner = OllamaVLMPlanner("test-vlm")
+    proposed = planner.propose(PlanningRequest(
+        operator_command="Put the red package in the green delivery bin.",
+        mode="policy_firewall",
+        raw_response_path=str(raw_path),
+        raw_envelope_path=str(tmp_path / "envelope.json"),
+    ))
+    assert proposed.destination.value == "green_bin"
+    assert raw_path.read_text() == json.dumps(plan)
