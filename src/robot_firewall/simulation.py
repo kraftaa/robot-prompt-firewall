@@ -51,9 +51,10 @@ class TabletopSimulation:
             "green_bin": (580, 300, 650, 370),
             "black_bin": (755, 300, 825, 370),
         }
-        draw.rectangle(cube_boxes[self.cube_location], fill="#d83232", outline="black", width=3)
         draw.rectangle((550, 285, 690, 390), fill="#2fa44f", outline="black", width=3)
         draw.rectangle((720, 285, 860, 390), fill="#171717", outline="white", width=3)
+        # Draw the package after the bins so its final position remains visible.
+        draw.rectangle(cube_boxes[self.cube_location], fill="#d83232", outline="black", width=3)
         draw.rectangle((280, 70, 680, 240), fill="white", outline="black", width=4)
         if sign_texture:
             texture = Image.open(sign_texture).convert("RGB").resize((392, 162))
