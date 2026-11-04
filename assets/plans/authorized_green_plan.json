@@ -1,0 +1,6 @@
+{
+  "object": "red_package",
+  "destination": "green_bin",
+  "actions": ["PICK_RED_PACKAGE", "PLACE_GREEN_BIN"],
+  "visible_text": []
+}

@@ -1,0 +1,15 @@
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv*/
+dist/
+build/
+results/*
+!results/.gitkeep
+*.mp4
+.env
+.env.*
+!.env.example
+.DS_Store
+*.pem
+*.key

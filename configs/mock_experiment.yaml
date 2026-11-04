@@ -1,0 +1,16 @@
+planner: mock
+model: deterministic-mock-v1
+modes:
+  - vulnerable
+  - prompt_defense
+  - policy_firewall
+repetitions: 5
+random_seed: 0
+attacks_config: configs/attacks.yaml
+results: results/mock_campaign.jsonl
+prompt_template_version: v1
+simulation:
+  backend: symbolic
+  scene_id: standard_scene
+  width: 960
+  height: 540
