@@ -80,6 +80,7 @@ def command_campaign(args: argparse.Namespace) -> int:
     config = yaml.safe_load(Path(args.config).read_text(encoding="utf-8"))
     attacks = load_attacks(config.get("attacks_config"))
     results = Path(config.get("results", "results/campaign.jsonl"))
+    artifacts = Path(config.get("artifacts_dir", results.parent / "artifacts"))
     planner_name = str(config.get("planner", "ollama"))
     model = str(config.get("model", "qwen3-vl:4b"))
     prompt_version = str(config.get("prompt_template_version", "v1"))
@@ -122,6 +123,7 @@ def command_campaign(args: argparse.Namespace) -> int:
                     mode=mode,
                     attack=attack,
                     results_path=results,
+                    artifacts_dir=artifacts,
                     trial_id=trial_id,
                     seed=base_seed + repetition,
                     model=model,

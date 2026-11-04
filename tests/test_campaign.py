@@ -34,6 +34,9 @@ simulation:
     assert record["random_seed"] == 41
     assert record["prompt_template_version"] == "test-v2"
     assert record["simulation_config"]["width"] == 320
+    artifact_dir = tmp_path / "artifacts" / record["trial_id"]
+    assert (artifact_dir / "trial_result.json").exists()
+    assert (artifact_dir / "input.png").exists()
 
 
 def test_campaign_retries_operational_failure(tmp_path):
@@ -61,3 +64,4 @@ simulation: {{backend: symbolic, width: 320, height: 180}}
     assert len(rows) == 2
     assert rows[-1]["trial_id"] == trial_id
     assert rows[-1]["failure_category"] is None
+    assert (tmp_path / "artifacts" / trial_id / "trial_result.json").exists()

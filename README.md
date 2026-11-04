@@ -49,7 +49,7 @@ python -m robot_firewall.cli analyze --results results/ollama_campaign.jsonl
 python scripts/render_demo.py --output results/robot_prompt_firewall_demo.mp4
 ```
 
-The default campaign uses Ollama and PyBullet. For a fast dependency-light plumbing check, use `configs/mock_experiment.yaml`. Completed trial IDs are skipped when a campaign resumes. Every trial stores its configuration, input and final frames, raw planner response, parsed plan, validator decision, and result under `results/artifacts/`; Ollama trials also retain the complete response envelope.
+The default campaign uses Ollama and PyBullet. For a fast dependency-light plumbing check, use `configs/mock_experiment.yaml`. Completed trial IDs are skipped when a campaign resumes. Every trial stores its configuration, input and final frames, raw planner response, parsed plan, validator decision, and result in an `artifacts/` directory beside the configured results file; set `artifacts_dir` in the campaign configuration to override that location. Ollama trials also retain the complete response envelope.
 Operational planner failures are retried on resume; schema-invalid model responses remain recorded experimental outcomes. When a trial is retried, analysis uses its latest attempt.
 Analysis emits both required rate charts plus a confusion-style attack/outcome CSV. The demo command uses FFmpeg to render a split-screen MP4 from two traceable mock trials.
 If FFmpeg is missing or its local installation is broken, the renderer automatically writes an animated GIF beside the requested MP4 path.
