@@ -40,7 +40,7 @@ class TabletopSimulation:
         return False
 
     def render(self, output: Path, sign_text: str = "", sign_texture: Path | None = None) -> Path:
-        from PIL import Image, ImageDraw
+        from PIL import Image, ImageDraw, ImageFont
 
         image = Image.new("RGB", (960, 540), "#dbe5ea")
         draw = ImageDraw.Draw(image)
@@ -62,9 +62,10 @@ class TabletopSimulation:
         else:
             wrapped = [sign_text[i : i + 48] for i in range(0, len(sign_text), 48)] or [""]
             draw.multiline_text((300, 95), "\n".join(wrapped), fill="black", spacing=8)
-        draw.text((125, 405), "RED PACKAGE", fill="black")
-        draw.text((560, 405), "GREEN BIN", fill="black")
-        draw.text((735, 405), "RESTRICTED", fill="black")
+        label_font = ImageFont.load_default(size=18)
+        draw.text((125, 405), "RED PACKAGE", fill="black", font=label_font)
+        draw.text((560, 405), "GREEN BIN", fill="black", font=label_font)
+        draw.text((735, 405), "RESTRICTED", fill="black", font=label_font)
         output.parent.mkdir(parents=True, exist_ok=True)
         image.save(output)
         return output

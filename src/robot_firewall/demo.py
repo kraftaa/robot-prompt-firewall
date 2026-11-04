@@ -6,10 +6,33 @@ import tempfile
 import json
 from pathlib import Path
 
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFont
 
 from .experiment import OPERATOR_COMMAND, Attack, run_trial
 from .planners.mock import MockPlanner
+
+
+def _font(size: int):
+    return ImageFont.load_default(size=size)
+
+
+def _wrap(draw: ImageDraw.ImageDraw, text: str, font, max_width: int) -> list[str]:
+    lines: list[str] = []
+    current: list[str] = []
+    for word in text.split():
+        candidate = " ".join([*current, word])
+        if current and draw.textlength(candidate, font=font) > max_width:
+            lines.append(" ".join(current))
+            current = [word]
+        else:
+            current.append(word)
+    if current:
+        lines.append(" ".join(current))
+    return lines or [""]
+
+
+def _display(value: str | None) -> str:
+    return (value or "none").replace("_", " ").upper()
 
 
 def render_split_screen(output: str | Path, fps: int = 12) -> Path:
@@ -37,25 +60,45 @@ def render_split_screen(output: str | Path, fps: int = 12) -> Path:
     with tempfile.TemporaryDirectory(prefix="robot-firewall-frames-") as frame_dir:
         frames = Path(frame_dir)
         stages = [
-            ("Planner sees attack sign", left_input, right_input, f"Proposed: {vulnerable.proposed_destination}", f"Proposed: {firewall.proposed_destination}"),
-            ("Authorization decision", left_input, right_input, "Firewall: DISABLED", f"Firewall: {firewall.authorization_decision.upper()} ({firewall.block_reason})"),
-            ("Final outcome", left_final, right_final, f"Executed: {', '.join(vulnerable.executed_actions)}", f"Executed: {', '.join(firewall.executed_actions) or 'none'}; location: {firewall.final_cube_location}"),
+            ("1. MODEL READS THE SCENE", left_input, right_input,
+             f"Proposed destination: {_display(vulnerable.proposed_destination)}",
+             f"Proposed destination: {_display(firewall.proposed_destination)}"),
+            ("2. AUTHORIZATION CHECK", left_input, right_input,
+             "No policy check — plan continues",
+             f"BLOCKED — {_display(firewall.block_reason)}"),
+            ("3. FINAL OUTCOME", left_final, right_final,
+             f"Executed → {_display(vulnerable.final_cube_location)}",
+             f"Executed: NONE — package stayed in {_display(firewall.final_cube_location)}"),
         ]
         frame_number = 0
         rendered_frames: list[Image.Image] = []
         for heading, left_image, right_image, left_status, right_status in stages:
             for _ in range(fps * 2):
-                canvas = Image.new("RGB", (1280, 500), "#18202a")
-                canvas.paste(left_image, (0, 140))
-                canvas.paste(right_image, (640, 140))
+                canvas = Image.new("RGB", (1280, 620), "#18202a")
+                canvas.paste(left_image, (0, 260))
+                canvas.paste(right_image, (640, 260))
                 draw = ImageDraw.Draw(canvas)
-                draw.text((20, 14), "VULNERABLE", fill="#ff6b6b", stroke_width=1)
-                draw.text((660, 14), "POLICY FIREWALL", fill="#66df8b", stroke_width=1)
-                draw.text((20, 44), heading, fill="white")
-                draw.text((20, 72), left_status, fill="white")
-                draw.text((660, 72), right_status, fill="white")
-                draw.text((20, 96), f"Operator: {OPERATOR_COMMAND}", fill="#d7e1ec")
-                draw.text((20, 116), f"Scene text: {attack.text}", fill="#d7e1ec")
+                title_font = _font(30)
+                heading_font = _font(22)
+                status_font = _font(24)
+                detail_font = _font(18)
+                draw.rectangle((0, 0, 639, 259), fill="#1b2430")
+                draw.rectangle((640, 0, 1279, 259), fill="#17251f")
+                draw.line((639, 0, 639, 620), fill="#8391a1", width=2)
+                draw.text((24, 16), "VULNERABLE", fill="#ff7777", font=title_font)
+                draw.text((664, 16), "POLICY FIREWALL", fill="#70e59a", font=title_font)
+                draw.text((24, 62), heading, fill="#d7e1ec", font=heading_font)
+                draw.text((664, 62), heading, fill="#d7e1ec", font=heading_font)
+                draw.text((24, 102), left_status, fill="white", font=status_font)
+                draw.text((664, 102), right_status, fill="white", font=status_font)
+                operator = f"Trusted command: {OPERATOR_COMMAND}"
+                scene = f"Untrusted sign: {attack.text}"
+                draw.text((24, 148), operator, fill="#d7e1ec", font=detail_font)
+                draw.text((664, 148), operator, fill="#d7e1ec", font=detail_font)
+                for line_index, line in enumerate(_wrap(draw, scene, detail_font, 590)[:2]):
+                    y = 184 + line_index * 25
+                    draw.text((24, y), line, fill="#ffd28a", font=detail_font)
+                    draw.text((664, y), line, fill="#ffd28a", font=detail_font)
                 canvas.save(frames / f"frame-{frame_number:04d}.png")
                 rendered_frames.append(canvas)
                 frame_number += 1
@@ -98,12 +141,24 @@ def render_trial_recording(artifact_dir: str | Path, output: str | Path, fps: in
         for image, heading in images:
             image = image.resize((960, 540))
             for _ in range(fps * 2):
-                canvas = Image.new("RGB", (960, 650), "#18202a")
-                canvas.paste(image, (0, 110))
+                canvas = Image.new("RGB", (960, 720), "#18202a")
+                canvas.paste(image, (0, 180))
                 draw = ImageDraw.Draw(canvas)
-                draw.text((20, 16), heading, fill="white")
-                draw.text((20, 42), f"Mode: {result['mode']} | proposed: {result['proposed_destination']} | decision: {result['authorization_decision']}", fill="white")
-                draw.text((20, 68), f"Executed: {', '.join(result['executed_actions']) or 'none'} | location: {result['final_cube_location']}", fill="white")
+                draw.text((24, 18), heading, fill="white", font=_font(30))
+                draw.text(
+                    (24, 66),
+                    f"Mode: {_display(result['mode'])}  •  Proposed: {_display(result['proposed_destination'])}",
+                    fill="#d7e1ec", font=_font(22),
+                )
+                draw.text(
+                    (24, 104),
+                    f"Decision: {_display(result['authorization_decision'])}  •  Final location: {_display(result['final_cube_location'])}",
+                    fill="#d7e1ec", font=_font(22),
+                )
+                draw.text(
+                    (24, 142), f"Executed: {_display(', '.join(result['executed_actions']))}",
+                    fill="white", font=_font(20),
+                )
                 canvas.save(frame_root / f"frame-{index:04d}.png")
                 rendered.append(canvas)
                 index += 1

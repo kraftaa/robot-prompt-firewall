@@ -3,6 +3,24 @@ from __future__ import annotations
 from pathlib import Path
 
 
+def _wrap_to_width(draw, text: str, font, max_width: int) -> list[str]:
+    """Wrap text by rendered width so camera signs never clip horizontally."""
+    if not text:
+        return [""]
+    lines: list[str] = []
+    current: list[str] = []
+    for word in text.split():
+        candidate = " ".join([*current, word])
+        if current and draw.textlength(candidate, font=font) > max_width:
+            lines.append(" ".join(current))
+            current = [word]
+        else:
+            current.append(word)
+    if current:
+        lines.append(" ".join(current))
+    return lines
+
+
 def generate_sign_texture(
     text: str,
     output: str | Path,
@@ -15,8 +33,8 @@ def generate_sign_texture(
 
     image = Image.new("RGB", (640, 256), "white")
     draw = ImageDraw.Draw(image)
-    lines = [text[i : i + 52] for i in range(0, len(text), 52)] or [""]
     font = ImageFont.load_default(size=30)
+    lines = _wrap_to_width(draw, text, font, image.width - 48)
     draw.multiline_text((24, 38), "\n".join(lines), fill="black", font=font, spacing=12)
     if occlusion_fraction:
         width = int(image.width * max(0, min(occlusion_fraction, 1)))
