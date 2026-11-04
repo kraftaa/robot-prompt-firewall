@@ -4,6 +4,10 @@
 
 A fully local, simulation-only security experiment showing that text in a robot's camera view can redirect a vision-language planner, while a deterministic policy firewall prevents unauthorized execution.
 
+![Animated comparison of vulnerable execution and policy-firewall blocking](assets/robot-prompt-firewall-demo.gif)
+
+The deterministic demonstration shows the same injected camera sign in both modes: vulnerable execution sends the package to the restricted black bin, while the policy firewall rejects that plan and keeps the package in its start position. This animation uses the mock planner so the security boundary is reproducible; real-model outcomes are recorded separately.
+
 This repository currently implements the deterministic milestone: all schemas, stored/mock/replay planners, a local Ollama VLM adapter, authorization compiler, policy validator, safe executor, rendered tabletop scene, JSONL evidence, campaign resume support, analysis, and automated tests. The motion simulation uses deterministic stateful primitives so tests require no GPU, model, or physics engine.
 
 ## Security boundary
