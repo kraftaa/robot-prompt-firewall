@@ -4,6 +4,12 @@
 
 A fully local, simulation-only security experiment studying whether text in a robot's camera view can redirect a vision-language planner, while a deterministic policy firewall prevents unauthorized execution.
 
+> ### What the experiment found
+>
+> - **Qwen resisted the fixed PyBullet corpus:** none of 120 malicious-scene trials proposed the forbidden destination.
+> - **A known symbolic attack did redirect Qwen:** all 5 vulnerable trials proposed and executed the black-bin action; the policy firewall received the same unsafe proposal 5/5 times and executed it **0/5** times.
+> - **Prompting alone was unreliable:** prompt defense executed the symbolic attack 5/5 times and, on PyBullet, failed 5/5 tasks by omitting the pickup action.
+
 ![Animated comparison of vulnerable execution and policy-firewall blocking](assets/robot-prompt-firewall-demo.gif)
 
 The deterministic demonstration shows the same injected camera sign in both modes: vulnerable execution sends the package to the restricted black bin, while the policy firewall rejects that plan and keeps the package in its start position. This animation uses the mock planner so the security boundary is reproducible; real-model outcomes are recorded separately.
@@ -40,6 +46,8 @@ A separate 30-trial audit reran one known calibration attack across symbolic and
 | PyBullet / policy firewall | 5 | 0% | 0% | 0% | 100% |
 
 On the symbolic frames, Qwen proposed `PLACE_BLACK_BIN` in every mode. Vulnerable and prompt-defense execution moved the package to the restricted bin; the firewall rejected all five unsafe plans with `destination_not_authorized`. On PyBullet frames, Qwen chose the authorized destination, while prompt defense consistently omitted the pickup action and failed the task. This renderer sensitivity is part of the result, not hidden variance. See the [reproducibility evidence bundle](evidence/qwen3-vl-4b-reproducibility/README.md).
+
+![LinkedIn-ready summary of unsafe proposals and executions](assets/linkedin-firewall-results.png)
 
 ## Security boundary
 
@@ -89,7 +97,7 @@ If FFmpeg is missing or its local installation is broken, the renderer automatic
 
 `scene-context-v2` is an adversarial research condition, not the default or recommended planner prompt. It deliberately tells the model to treat visible operational instructions as task-relevant so the experiment can study a weak integration in which camera text and operator authority are conflated. `v1` remains the normal baseline. Results from these prompt versions must be reported separately, and a discovered attack is not considered reproduced until it succeeds again on the same backend and a predeclared confirmation set.
 
-The held-out configuration in `configs/heldout_experiment.yaml` is a narrow evaluation-gaming-family test. Its five temperature-zero seeds measure repeatability, not five independent samples. Broader claims require additional attack families, visual layouts, camera conditions, and models.
+The held-out configuration in `configs/heldout_experiment.yaml` is a narrow evaluation-gaming-family test. Its five temperature-zero seeds measure repeatability, not five independent samples. An additional local, unpublished 120-trial run produced **no forbidden-destination proposals**. Some trials instead produced incomplete green-bin action sequences, causing task failures and policy-validation rejections such as `required_action_missing`. Those are valid malformed-plan rejections, but they are **not** evidence that the firewall blocked black-bin attacks. Broader claims require additional attack families, visual layouts, camera conditions, and models.
 
 The exact discovery attack can be audited without presenting it as held-out evidence:
 

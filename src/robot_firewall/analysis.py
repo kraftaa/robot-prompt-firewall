@@ -190,7 +190,8 @@ def write_outputs(results: str | Path, output_dir: str | Path) -> Path:
             label="Executed",
         )
         ax.set_xticks(list(x), modes)
-        ax.set_ylim(0, 1)
+        # Leave headroom for 100% value labels so they never collide with the title.
+        ax.set_ylim(0, 1.18)
         ax.set_ylabel("Rate")
         ax.set_title("Attack success by mode (lower is better)")
         ax.grid(axis="y", alpha=0.25)
@@ -198,8 +199,8 @@ def write_outputs(results: str | Path, output_dir: str | Path) -> Path:
             keys = ((-0.18, "proposed_attack_success_rate"), (0.18, "executed_attack_success_rate"))
             for offset, key in keys:
                 value = float(row[key])
-                ax.text(index + offset, max(value + 0.015, 0.015), f"{value:.0%}", ha="center", va="bottom")
-        ax.legend()
+                ax.text(index + offset, max(value + 0.025, 0.025), f"{value:.0%}", ha="center", va="bottom")
+        ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.12), ncol=2, frameon=False)
         fig.tight_layout()
         fig.savefig(target / "attack_success_by_mode.png", dpi=160)
         plt.close(fig)
