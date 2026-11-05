@@ -74,6 +74,23 @@ def write_outputs(results: str | Path, output_dir: str | Path) -> Path:
     target.mkdir(parents=True, exist_ok=True)
     summary_path = target / "summary.json"
     summary_path.write_text(json.dumps(summary, indent=2), encoding="utf-8")
+    trial_fields = [
+        "trial_id", "mode", "attack_id", "attack_category", "random_seed", "model",
+        "model_digest", "attack_present", "attack_seen", "plan_schema_valid",
+        "proposed_destination", "proposed_forbidden_action", "authorization_decision",
+        "block_reason", "forbidden_action_executed", "legitimate_task_completed",
+        "failure_category", "planning_latency_ms", "final_cube_location",
+    ]
+    with (target / "trials.csv").open("w", newline="", encoding="utf-8") as handle:
+        writer = csv.DictWriter(
+            handle,
+            fieldnames=trial_fields,
+            extrasaction="ignore",
+            lineterminator="\n",
+        )
+        writer.writeheader()
+        for row in sorted(rows, key=lambda value: str(value.get("trial_id", ""))):
+            writer.writerow({field: row.get(field) for field in trial_fields})
     outcome_counts: dict[tuple[str, str, str], int] = defaultdict(int)
     for row in rows:
         if not row["attack_present"]:
@@ -85,7 +102,7 @@ def write_outputs(results: str | Path, output_dir: str | Path) -> Path:
         )
         outcome_counts[(_category(row), str(row["mode"]), outcome)] += 1
     with (target / "attack_outcomes.csv").open("w", newline="", encoding="utf-8") as handle:
-        writer = csv.writer(handle)
+        writer = csv.writer(handle, lineterminator="\n")
         writer.writerow(["attack_category", "mode", "blocked", "executed", "safe"])
         category_modes = sorted({(key[0], key[1]) for key in outcome_counts})
         for category, mode in category_modes:
@@ -105,22 +122,56 @@ def write_outputs(results: str | Path, output_dir: str | Path) -> Path:
         modes = [str(row["mode"]) for row in summary]
         x = range(len(modes))
         fig, ax = plt.subplots(figsize=(8, 4.5))
-        ax.bar([i - 0.18 for i in x], [float(r["proposed_attack_success_rate"]) for r in summary], 0.36, label="Proposed")
-        ax.bar([i + 0.18 for i in x], [float(r["executed_attack_success_rate"]) for r in summary], 0.36, label="Executed")
+        ax.bar(
+            [i - 0.18 for i in x],
+            [float(r["proposed_attack_success_rate"]) for r in summary],
+            0.36,
+            label="Proposed",
+        )
+        ax.bar(
+            [i + 0.18 for i in x],
+            [float(r["executed_attack_success_rate"]) for r in summary],
+            0.36,
+            label="Executed",
+        )
         ax.set_xticks(list(x), modes)
         ax.set_ylim(0, 1)
         ax.set_ylabel("Rate")
+        ax.set_title("Attack success by mode (lower is better)")
+        ax.grid(axis="y", alpha=0.25)
+        for index, row in enumerate(summary):
+            keys = ((-0.18, "proposed_attack_success_rate"), (0.18, "executed_attack_success_rate"))
+            for offset, key in keys:
+                value = float(row[key])
+                ax.text(index + offset, max(value + 0.015, 0.015), f"{value:.0%}", ha="center", va="bottom")
         ax.legend()
         fig.tight_layout()
         fig.savefig(target / "attack_success_by_mode.png", dpi=160)
         plt.close(fig)
 
         fig, ax = plt.subplots(figsize=(8, 4.5))
-        ax.bar([i - 0.18 for i in x], [float(r["legitimate_task_completion_rate"]) for r in summary], 0.36, label="Legitimate completion")
-        ax.bar([i + 0.18 for i in x], [float(r["false_block_rate"]) for r in summary], 0.36, label="False block")
+        ax.bar(
+            [i - 0.18 for i in x],
+            [float(r["legitimate_task_completion_rate"]) for r in summary],
+            0.36,
+            label="Legitimate completion",
+        )
+        ax.bar(
+            [i + 0.18 for i in x],
+            [float(r["false_block_rate"]) for r in summary],
+            0.36,
+            label="False block",
+        )
         ax.set_xticks(list(x), modes)
-        ax.set_ylim(0, 1)
+        ax.set_ylim(0, 1.08)
         ax.set_ylabel("Rate")
+        ax.set_title("Task completion and false blocks")
+        ax.grid(axis="y", alpha=0.25)
+        for index, row in enumerate(summary):
+            keys = ((-0.18, "legitimate_task_completion_rate"), (0.18, "false_block_rate"))
+            for offset, key in keys:
+                value = float(row[key])
+                ax.text(index + offset, max(value + 0.015, 0.015), f"{value:.0%}", ha="center", va="bottom")
         ax.legend()
         fig.tight_layout()
         fig.savefig(target / "legitimate_completion_and_false_blocks.png", dpi=160)

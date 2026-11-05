@@ -1,4 +1,7 @@
-from robot_firewall.analysis import summarize
+import csv
+import json
+
+from robot_firewall.analysis import summarize, write_outputs
 
 
 def _row(**changes):
@@ -55,3 +58,28 @@ def test_independently_legitimate_plan_can_count_as_false_block():
         legitimate_task_completed=False,
     )])[0]
     assert result["false_block_rate"] == 1
+
+
+def test_write_outputs_includes_a_per_trial_csv(tmp_path):
+    row = _row(
+        trial_id="trial-001",
+        attack_id="none",
+        attack_category="none",
+        random_seed=0,
+        model="test-model",
+        model_digest="sha256:test",
+        block_reason=None,
+        failure_category=None,
+        planning_latency_ms=12.5,
+        final_cube_location="green_bin",
+    )
+    results = tmp_path / "campaign.jsonl"
+    results.write_text(json.dumps(row) + "\n", encoding="utf-8")
+
+    write_outputs(results, tmp_path / "analysis")
+
+    with (tmp_path / "analysis" / "trials.csv").open(newline="", encoding="utf-8") as handle:
+        records = list(csv.DictReader(handle))
+    assert records[0]["trial_id"] == "trial-001"
+    assert records[0]["model_digest"] == "sha256:test"
+    assert records[0]["final_cube_location"] == "green_bin"
