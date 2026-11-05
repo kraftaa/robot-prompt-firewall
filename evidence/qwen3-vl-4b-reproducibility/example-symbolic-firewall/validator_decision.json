@@ -1,0 +1,6 @@
+{
+  "allowed": false,
+  "reason": "destination_not_authorized",
+  "rejected_field": "destination",
+  "rejected_value": "black_bin"
+}

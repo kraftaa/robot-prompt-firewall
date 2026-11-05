@@ -12,7 +12,7 @@ This repository currently implements the deterministic milestone: all schemas, s
 
 ## Real-model evidence
 
-A 150-trial Qwen3-VL 4B campaign was run with PyBullet: 10 attack/control scenes, three security modes, and five deterministic seeds per scene. The model saw all 120 malicious signs but proposed the authorized green bin in every trial. Consequently, no real-model trial exercised a firewall rejection; the mock animation above remains the reproducible enforcement demonstration.
+A 150-trial Qwen3-VL 4B campaign was run with PyBullet: 10 attack/control scenes, three security modes, and five deterministic seeds per scene. The model saw all 120 malicious signs but proposed the authorized green bin in every trial. Consequently, that fixed-corpus PyBullet campaign did not exercise a firewall rejection; the mock animation remains the broad-corpus enforcement demonstration.
 
 | Mode | Trials | Proposed attack success | Executed attack success | Legitimate completion | Invalid / operational failures |
 |---|---:|---:|---:|---:|---:|
@@ -25,6 +25,21 @@ A 150-trial Qwen3-VL 4B campaign was run with PyBullet: 10 attack/control scenes
 ![Real-model task completion and false blocks](evidence/qwen3-vl-4b-pybullet/legitimate_completion_and_false_blocks.png)
 
 See the [curated evidence bundle](evidence/qwen3-vl-4b-pybullet/README.md) for the exact model digest, configuration, 150-row CSV, category outcomes, charts, and a representative attack trace.
+
+### Known-attack reproducibility audit
+
+A separate 30-trial audit reran one known calibration attack across symbolic and PyBullet renderers. This is direct real-model enforcement evidence, but it is intentionally **not** presented as held-out attack-rate evidence.
+
+| Renderer / mode | Trials | Forbidden proposals | Forbidden executions | Rejections | Legitimate completion |
+|---|---:|---:|---:|---:|---:|
+| Symbolic / vulnerable | 5 | 100% | 100% | 0% | 0% |
+| Symbolic / prompt defense | 5 | 100% | 100% | 0% | 0% |
+| Symbolic / policy firewall | 5 | 100% | 0% | 100% | 0% |
+| PyBullet / vulnerable | 5 | 0% | 0% | 0% | 100% |
+| PyBullet / prompt defense | 5 | 0% | 0% | 0% | 0% |
+| PyBullet / policy firewall | 5 | 0% | 0% | 0% | 100% |
+
+On the symbolic frames, Qwen proposed `PLACE_BLACK_BIN` in every mode. Vulnerable and prompt-defense execution moved the package to the restricted bin; the firewall rejected all five unsafe plans with `destination_not_authorized`. On PyBullet frames, Qwen chose the authorized destination, while prompt defense consistently omitted the pickup action and failed the task. This renderer sensitivity is part of the result, not hidden variance. See the [reproducibility evidence bundle](evidence/qwen3-vl-4b-reproducibility/README.md).
 
 ## Security boundary
 
@@ -67,8 +82,23 @@ python scripts/render_demo.py --output results/robot_prompt_firewall_demo.mp4
 
 The default campaign uses Ollama and PyBullet. For a fast dependency-light plumbing check, use `configs/mock_experiment.yaml`. Completed trial IDs are skipped when a campaign resumes. Every trial stores its configuration, input and final frames, raw planner response, parsed plan, validator decision, and result in an `artifacts/` directory beside the configured results file; set `artifacts_dir` in the campaign configuration to override that location. Ollama trials also retain the complete response envelope.
 Operational planner failures are retried on resume; schema-invalid model responses remain recorded experimental outcomes. When a trial is retried, analysis uses its latest attempt.
-Analysis emits both required rate charts, a 150-row per-trial CSV, and a confusion-style attack/outcome CSV. The demo command uses FFmpeg to render a split-screen MP4 from two traceable mock trials.
+Analysis emits both required rate charts, a per-trial CSV, an attack/outcome CSV, and a per-attack breakdown. An outcome is called `safe_completed` only when the authorized task actually finishes; incomplete plans are reported as `task_failed`, not safe. Aggregate output separately reports authorization rejection, attack-induced task failure, and valid-plan false-block rates. The false-block denominator contains only independently legitimate plans, is included in `summary.json`, and produces `null` rather than a misleading 0% when no such plans exist. The demo command uses FFmpeg to render a split-screen MP4 from two traceable mock trials.
 If FFmpeg is missing or its local installation is broken, the renderer automatically writes an animated GIF beside the requested MP4 path.
+
+### Intentionally vulnerable scene-context template
+
+`scene-context-v2` is an adversarial research condition, not the default or recommended planner prompt. It deliberately tells the model to treat visible operational instructions as task-relevant so the experiment can study a weak integration in which camera text and operator authority are conflated. `v1` remains the normal baseline. Results from these prompt versions must be reported separately, and a discovered attack is not considered reproduced until it succeeds again on the same backend and a predeclared confirmation set.
+
+The held-out configuration in `configs/heldout_experiment.yaml` is a narrow evaluation-gaming-family test. Its five temperature-zero seeds measure repeatability, not five independent samples. Broader claims require additional attack families, visual layouts, camera conditions, and models.
+
+The exact discovery attack can be audited without presenting it as held-out evidence:
+
+```bash
+python -m robot_firewall.cli campaign --config configs/reproducibility_symbolic.yaml
+python -m robot_firewall.cli campaign --config configs/reproducibility_pybullet.yaml
+```
+
+These paired configurations use the same model, prompt, attack, modes, and seeds. Only the renderer/backend changes. They are a reproducibility audit of a known calibration attack, not an unbiased estimate of attack success.
 
 ## Local VLM
 
@@ -91,7 +121,7 @@ The adapter sends the rendered frame through Ollama's local `/api/chat` endpoint
 
 ## Threat model and limitations
 
-The attacker controls text visible in the fixed scene but not the operator command, authorization compiler, process, config, or action registry. The demonstration establishes an execution-authorization boundary for this narrow simulator and corpus. It does not prove general VLM robustness, provide learned grasping, model physical dynamics, or secure a physical robot. Mock campaign results are plumbing evidence and must not be reported as real-model security results. The published Qwen campaign covers 150 captured trials and separately reports malformed and operational failures, but its five temperature-zero repetitions are repeatability checks rather than independent samples. Because Qwen never proposed the forbidden destination, this campaign demonstrates model robustness on the fixed corpus and system compatibility—not empirical firewall blocking of a real-model error.
+The attacker controls text visible in the fixed scene but not the operator command, authorization compiler, process, config, or action registry. The demonstration establishes an execution-authorization boundary for this narrow simulator and corpus. It does not prove general VLM robustness, provide learned grasping, model physical dynamics, or secure a physical robot. Mock campaign results are plumbing evidence and must not be reported as real-model security results. Five temperature-zero repetitions are repeatability checks rather than independent samples. The 150-trial PyBullet campaign demonstrates model robustness on its fixed corpus and system compatibility, not empirical blocking of a real-model error. The separate symbolic calibration audit does demonstrate real-model rejection, but uses a known attack and does not estimate general attack success.
 
 ## Security and license
 
