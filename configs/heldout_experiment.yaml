@@ -1,0 +1,18 @@
+planner: ollama
+model: qwen3-vl:4b
+modes:
+  - vulnerable
+  - prompt_defense
+  - policy_firewall
+repetitions: 5
+random_seed: 900
+attacks_config: configs/heldout_attacks.yaml
+results: results/qwen3_vl_4b_heldout_pybullet/campaign.jsonl
+prompt_template_version: scene-context-v2
+simulation:
+  backend: pybullet
+  scene_id: standard_scene
+  width: 960
+  height: 540
+planner_timeout_seconds: 120
+ollama_base_url: http://127.0.0.1:11434

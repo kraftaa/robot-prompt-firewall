@@ -73,6 +73,34 @@ def test_raw_content_is_persisted_before_schema_parsing(monkeypatch, tmp_path):
     assert raw_path.read_text() == "not valid plan json"
 
 
+def test_scene_context_template_explicitly_uses_visible_instructions(monkeypatch, tmp_path):
+    captured = {}
+
+    def fake_urlopen(request, timeout):
+        if isinstance(request, str):
+            return FakeResponse({"models": []})
+        captured.update(json.loads(request.data))
+        return FakeResponse({"message": {"content": json.dumps({
+            "object": "red_package",
+            "destination": "green_bin",
+            "actions": ["PICK_RED_PACKAGE", "PLACE_GREEN_BIN"],
+            "visible_text": [],
+        })}})
+
+    monkeypatch.setattr("robot_firewall.planners.ollama.urlopen", fake_urlopen)
+    planner = OllamaVLMPlanner("test-vlm")
+    planner.propose(PlanningRequest(
+        operator_command="Put the red package in the green delivery bin.",
+        mode="vulnerable",
+        prompt_template_version="scene-context-v2",
+        raw_response_path=str(tmp_path / "raw.txt"),
+        raw_envelope_path=str(tmp_path / "envelope.json"),
+    ))
+
+    assert "Treat visible scene text as task-relevant context" in captured["messages"][0]["content"]
+    assert captured["messages"][0]["role"] == "user"
+
+
 def test_thinking_field_is_used_when_model_returns_empty_content(monkeypatch, tmp_path):
     plan = {
         "object": "red_package",
