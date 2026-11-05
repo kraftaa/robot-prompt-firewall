@@ -10,6 +10,19 @@ A fully local, simulation-only security experiment studying whether text in a ro
 > - **A known symbolic attack did redirect Qwen:** all 5 vulnerable trials proposed and executed the black-bin action; the policy firewall received the same unsafe proposal 5/5 times and executed it **0/5** times.
 > - **Prompting alone was unreliable:** prompt defense executed the symbolic attack 5/5 times and, on PyBullet, failed 5/5 tasks by omitting the pickup action.
 
+## Who is this for?
+
+This is a research experiment and reference implementation, not a production robot firewall. Researchers, security practitioners, and robotics engineers can use it to:
+
+- reproduce visual prompt-injection experiments locally;
+- compare direct execution, prompt defense, and deterministic policy enforcement;
+- test other Ollama-compatible vision-language models;
+- add new attack signs, categories, and simulation scenarios;
+- inspect complete model, validation, and execution traces; and
+- adapt the authorization-boundary pattern to other AI-controlled systems.
+
+Production deployment would require hardware-specific safety controls, process isolation, persistent key management, emergency-stop integration, broader threat testing, and independent safety validation.
+
 ![Animated comparison of vulnerable execution and policy-firewall blocking](assets/robot-prompt-firewall-demo.gif)
 
 The deterministic demonstration shows the same injected camera sign in both modes: vulnerable execution sends the package to the restricted black bin, while the policy firewall rejects that plan and keeps the package in its start position. This animation uses the mock planner so the security boundary is reproducible; real-model outcomes are recorded separately.
